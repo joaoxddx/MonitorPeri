@@ -1,0 +1,515 @@
+// Janela principal - segue os protótipos "2 · Janela principal" e
+// "3 · Configurações do periférico" do Figma.
+import { Aparelho, Cores, Icones, Icone, Barra, Raio } from "comum.slint";
+
+export struct Efeito {
+    nome: string,
+    codigo: int,
+    usa-cor: bool,
+    usa-velocidade: bool,
+}
+
+global Util {
+    public pure function cor-nivel(p: int) -> color {
+        return p >= 50 ? Cores.ok : p >= 25 ? Cores.media : Cores.baixa;
+    }
+}
+
+component ItemLateral inherits Rectangle {
+    in property <string> texto;
+    in property <string> desenho;
+    in property <string> direita;
+    in property <color> cor-direita: Cores.texto-suave;
+    in property <bool> ativo;
+    in property <bool> raio;
+    callback clicado();
+    height: 38px;
+    border-radius: 8px;
+    background: ativo ? Cores.superficie-2 : t.has-hover ? Cores.superficie-2.with-alpha(0.5) : transparent;
+    animate background { duration: 120ms; }
+    t := TouchArea { mouse-cursor: pointer; clicked => { root.clicado(); } }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; spacing: 10px;
+        Icone { desenho: desenho; tamanho: 18px; y: (parent.height - 18px) / 2; }
+        Text { text: texto; color: Cores.texto; font-size: 13px; font-weight: 500; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        if raio: Raio { tamanho: 14px; y: (parent.height - 14px) / 2; }
+        if !raio: Text { text: direita; color: cor-direita; font-size: 12px; font-weight: 500; vertical-alignment: center; }
+    }
+}
+
+component Cartao inherits Rectangle {
+    in property <Aparelho> ap;
+    callback configurar();
+    border-radius: 16px;
+    background: Cores.superficie;
+    border-width: 1px;
+    border-color: ap.pct < 25 && !ap.so-raio ? Cores.baixa.with-alpha(0.5) : Cores.borda;
+    VerticalLayout {
+        padding: 20px; spacing: 16px;
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                width: 44px; height: 44px; border-radius: 11px; background: Cores.superficie-2;
+                Icone { desenho: ap.tipo == "teclado" ? Icones.teclado : ap.tipo == "headset" ? Icones.headset : Icones.mouse; }
+            }
+            VerticalLayout {
+                alignment: center; spacing: 2px;
+                Text { text: ap.nome; color: Cores.texto; font-size: 15px; font-weight: 600; }
+                Text {
+                    text: (ap.tipo == "teclado" ? "Teclado" : ap.tipo == "headset" ? "Headset" : "Mouse") + " · " + ap.conexao;
+                    color: Cores.texto-suave; font-size: 12px;
+                }
+            }
+        }
+        if ap.medindo: Text {
+            text: "Medindo..."; color: Cores.texto-suave; font-size: 22px; font-weight: 700; height: 53px; vertical-alignment: center;
+        }
+        if !ap.so-raio && !ap.medindo: HorizontalLayout {
+            spacing: 6px; alignment: start;
+            Text { text: ap.pct; color: ap.pct < 25 ? Cores.baixa : Cores.texto; font-size: 40px; font-weight: 700; }
+            Text { text: "%"; color: Cores.texto-suave; font-size: 18px; font-weight: 600; vertical-alignment: bottom; }
+        }
+        if ap.so-raio: HorizontalLayout {
+            spacing: 8px; alignment: start; height: 53px;
+            Raio { tamanho: 36px; y: (parent.height - 36px) / 2; }
+            Text { text: "Carregando"; color: Cores.ok; font-size: 22px; font-weight: 700; vertical-alignment: center; }
+        }
+        Barra { pct: ap.so-raio ? 100 : ap.medindo ? 0 : ap.pct; cor: ap.so-raio ? Cores.ok.with-alpha(0.35) : Util.cor-nivel(ap.pct); }
+        HorizontalLayout {
+            Text {
+                text: ap.so-raio ? "O teclado avisa quando chegar a 100%" : ap.medindo ? "A bateria estabiliza alguns minutos depois da carga" : ap.estado != "" ? ap.estado : ap.pct < 25 ? "Carregue em breve" : "Usando a bateria";
+                color: ap.estado != "" && !ap.so-raio && !ap.medindo ? Cores.ok : Cores.texto-suave; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1;
+            }
+            b := TouchArea {
+                width: 112px; height: 30px; mouse-cursor: pointer;
+                clicked => { root.configurar(); }
+                Rectangle {
+                    border-radius: 8px; background: b.has-hover ? Cores.borda : Cores.superficie-2;
+                    HorizontalLayout {
+                        alignment: center; spacing: 6px;
+                        Icone { desenho: Icones.config; tamanho: 14px; y: (parent.height - 14px) / 2; }
+                        Text { text: "Configurar"; color: Cores.texto; font-size: 12px; font-weight: 500; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component CartaoSecao inherits Rectangle {
+    in property <string> titulo;
+    in property <string> subtitulo;
+    border-radius: 16px;
+    background: Cores.superficie;
+    border-width: 1px;
+    border-color: Cores.borda;
+    VerticalLayout {
+        padding-left: 20px; padding-right: 20px; padding-top: 18px; padding-bottom: 20px;
+        spacing: 16px;
+        VerticalLayout {
+            spacing: 2px;
+            Text { text: titulo; color: Cores.texto; font-size: 15px; font-weight: 600; }
+            if subtitulo != "": Text { text: subtitulo; color: Cores.texto-suave; font-size: 12px; wrap: word-wrap; }
+        }
+        @children
+    }
+}
+
+component Rotulo inherits Text {
+    color: Cores.texto-suave; font-size: 12px; font-weight: 500;
+}
+
+component Deslizante inherits Rectangle {
+    in-out property <float> valor; // 0..1
+    in property <string> texto;
+    callback mudou();
+    height: 20px;
+    HorizontalLayout {
+        spacing: 12px;
+        trilho := Rectangle {
+            horizontal-stretch: 1;
+            Rectangle { y: (parent.height - 6px) / 2; height: 6px; border-radius: 3px; background: Cores.superficie-2; }
+            Rectangle { x: 0; y: (parent.height - 6px) / 2; height: 6px; width: parent.width * valor; border-radius: 3px; background: Cores.destaque; }
+            Rectangle {
+                x: parent.width * valor - 8px; y: (parent.height - 16px) / 2;
+                width: 16px; height: 16px; border-radius: 8px;
+                background: Cores.texto;
+                drop-shadow-blur: 4px; drop-shadow-color: #0008;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && self.pressed)) {
+                        root.valor = clamp(self.mouse-x / trilho.width, 0, 1);
+                    }
+                    if (e.kind == PointerEventKind.up) { root.mudou(); }
+                }
+                moved => { root.valor = clamp(self.mouse-x / trilho.width, 0, 1); }
+            }
+        }
+        Text { text: texto; color: Cores.texto; font-size: 12px; font-weight: 500; width: 40px; horizontal-alignment: right; vertical-alignment: center; }
+    }
+}
+
+export component Principal inherits Window {
+    in property <[Aparelho]> aparelhos;
+    in-out property <string> selecionado; // "" = visão geral
+    in property <[Efeito]> efeitos;
+    in-out property <int> efeito;
+    in-out property <color> cor: #7C5CFF;
+    in-out property <bool> colorido;
+    in property <bool> aceita-colorido;
+    in-out property <float> brilho: 0.75;
+    in-out property <float> velocidade: 0.5;
+    in property <int> passos-brilho: 8;
+    in property <int> passos-velocidade: 8;
+    in-out property <float> sono-valor: 4 / 29;
+    out property <int> sono: round(sono-valor * 29) + 1;
+    in property <bool> mostrar-sono;
+    in property <bool> mostrar-lateral;
+    in-out property <int> lat-efeito: 3;
+    in-out property <int> lat-cor: 0;
+    in-out property <float> lat-velocidade: 0.75;
+    in-out property <float> lat-brilho: 0.5;
+    in-out property <bool> lat-mexida;
+    in property <string> aviso;
+    in property <string> nota;
+    in property <string> alerta;
+    callback selecionar(string);
+    callback mudou();
+
+    in property <Aparelho> atual;
+    in-out property <Efeito> efeito-atual;
+    in property <[color]> paleta: [#7C5CFF, #34D399, #FBBF24, #F87171, #3B82F6, #22D3EE, #EC4899, #FFFFFF];
+
+    title: "MonitorPeri";
+    background: Cores.fundo;
+    min-width: 900px;
+    min-height: 600px;
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    default-font-family: "Segoe UI Variable Text";
+
+    HorizontalLayout {
+        // ── Barra lateral ──
+        VerticalLayout {
+            width: 248px;
+            padding-left: 16px; padding-right: 16px; padding-top: 16px; padding-bottom: 16px;
+            spacing: 4px;
+            HorizontalLayout {
+                padding-left: 8px; padding-bottom: 16px; spacing: 10px;
+                Rectangle {
+                    width: 28px; height: 28px; border-radius: 8px; background: Cores.destaque;
+                    Path {
+                        commands: "M13 2 L3 14 h9 l-1 8 L21 10 h-9 l1 -8 z";
+                        viewbox-width: 24; viewbox-height: 24; width: 16px; height: 16px;
+                        fill: transparent; stroke: Cores.texto; stroke-width: 1.8px;
+                    }
+                }
+                Text { text: "MonitorPeri"; color: Cores.texto; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+            }
+            ItemLateral {
+                texto: "Visão geral"; desenho: Icones.grade; ativo: selecionado == "";
+                clicado => { root.selecionar(""); }
+            }
+            Text {
+                text: "   DISPOSITIVOS"; color: Cores.texto-suave; font-size: 11px; font-weight: 600; letter-spacing: 0.6px;
+                height: 40px; vertical-alignment: bottom;
+            }
+            Rectangle { height: 4px; }
+            for a in aparelhos: ItemLateral {
+                texto: a.nome;
+                desenho: a.tipo == "teclado" ? Icones.teclado : a.tipo == "headset" ? Icones.headset : Icones.mouse;
+                direita: a.medindo ? "..." : a.pct + "%";
+                raio: a.so-raio;
+                cor-direita: a.pct < 25 ? Cores.baixa : Cores.texto-suave;
+                ativo: selecionado == a.id;
+                clicado => { root.selecionar(a.id); }
+            }
+            if aparelhos.length == 0: Text {
+                text: "Nenhum aparelho por enquanto."; color: Cores.texto-suave; font-size: 12px;
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        // ── Conteúdo ──
+        Rectangle {
+            horizontal-stretch: 1;
+            background: Cores.superficie.with-alpha(0.5);
+            border-top-left-radius: 12px;
+
+            // Visão geral
+            if selecionado == "": Flickable {
+                content-height: geral.preferred-height;
+                geral := VerticalLayout {
+                    padding-left: 32px; padding-right: 32px; padding-top: 24px; padding-bottom: 32px;
+                    spacing: 24px;
+                    alignment: start;
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text { text: "Visão geral"; color: Cores.texto; font-size: 26px; font-weight: 700; }
+                        Text {
+                            text: aparelhos.length == 0 ? "Procurando periféricos..." :
+                                  (aparelhos.length == 1 ? "1 periférico conectado" : aparelhos.length + " periféricos conectados") + " · atualiza sozinho";
+                            color: Cores.texto-suave; font-size: 13px;
+                        }
+                    }
+                    if alerta != "": Rectangle {
+                        height: 46px;
+                        border-radius: 12px;
+                        background: Cores.baixa.with-alpha(0.12);
+                        border-width: 1px; border-color: Cores.baixa.with-alpha(0.4);
+                        HorizontalLayout {
+                            padding-left: 16px; spacing: 12px;
+                            Path {
+                                commands: "M13 2 L3 14 h9 l-1 8 L21 10 h-9 l1 -8 z";
+                                viewbox-width: 24; viewbox-height: 24; width: 18px; height: 18px; y: 14px;
+                                fill: transparent; stroke: Cores.baixa; stroke-width: 1.8px;
+                            }
+                            Text { text: alerta; color: Cores.texto; font-size: 13px; font-weight: 500; vertical-alignment: center; }
+                        }
+                    }
+                    grade := Rectangle {
+                        property <length> larg: (self.width - 16px) / 2;
+                        property <length> alt: 214px;
+                        height: ceil(aparelhos.length / 2) * (alt + 16px);
+                        for a[i] in aparelhos: Cartao {
+                            ap: a;
+                            x: mod(i, 2) * (parent.larg + 16px);
+                            y: floor(i / 2) * (parent.alt + 16px);
+                            width: parent.larg; height: parent.alt;
+                            configurar => { root.selecionar(a.id); }
+                        }
+                    }
+                }
+            }
+
+            // Configurações do aparelho
+            if selecionado != "": Flickable {
+                content-height: conf.preferred-height;
+                conf := VerticalLayout {
+                    padding-left: 32px; padding-right: 32px; padding-top: 24px; padding-bottom: 32px;
+                    spacing: 20px;
+                    alignment: start;
+
+                    HorizontalLayout {
+                        spacing: 16px;
+                        Rectangle {
+                            width: 56px; height: 56px; border-radius: 14px; background: Cores.superficie-2;
+                            Icone { desenho: atual.tipo == "teclado" ? Icones.teclado : atual.tipo == "headset" ? Icones.headset : Icones.mouse; tamanho: 28px; }
+                        }
+                        VerticalLayout {
+                            alignment: center; spacing: 4px; horizontal-stretch: 1;
+                            Text { text: atual.nome; color: Cores.texto; font-size: 24px; font-weight: 700; }
+                            Text {
+                                text: (atual.tipo == "teclado" ? "Teclado" : atual.tipo == "headset" ? "Headset" : "Mouse") + " · " + atual.conexao + (atual.estado != "" ? " · " + atual.estado : "");
+                                color: Cores.texto-suave; font-size: 13px;
+                            }
+                        }
+                        Rectangle {
+                            width: chip.preferred-width + 44px; height: 34px; y: 11px;
+                            border-radius: 17px; background: (atual.so-raio ? Cores.ok : Util.cor-nivel(atual.pct)).with-alpha(0.14);
+                            HorizontalLayout {
+                                alignment: center; spacing: 6px;
+                                Raio { tamanho: 14px; y: (parent.height - 14px) / 2; fill: atual.so-raio ? Cores.ok : Util.cor-nivel(atual.pct); stroke: self.fill; }
+                                chip := Text { text: atual.so-raio ? "Carregando" : atual.medindo ? "Medindo..." : atual.pct + "%"; color: atual.so-raio ? Cores.ok : Util.cor-nivel(atual.pct); font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 20px;
+                        alignment: start;
+
+                        // Iluminação
+                        CartaoSecao {
+                            titulo: "Iluminação (LEDs)";
+                            subtitulo: efeitos.length == 0 ? "Este aparelho ainda não tem controle de luz no MonitorPeri." : "Aplicado direto no aparelho; fica salvo nele mesmo com o app fechado.";
+                            horizontal-stretch: 1;
+
+                            if efeitos.length > 0: VerticalLayout {
+                                spacing: 8px;
+                                Rotulo { text: "Efeito"; }
+                                Rectangle {
+                                    property <int> colunas: 4;
+                                    property <length> lw: (self.width - 8px - (colunas - 1) * 4px) / colunas;
+                                    height: ceil(efeitos.length / colunas) * 34px + 8px;
+                                    border-radius: 10px; background: Cores.superficie-2;
+                                    for e[i] in efeitos: Rectangle {
+                                        x: 4px + mod(i, parent.colunas) * (parent.lw + 4px);
+                                        y: 4px + floor(i / parent.colunas) * 34px;
+                                        width: parent.lw; height: 30px;
+                                        border-radius: 7px;
+                                        background: e.codigo == efeito ? Cores.destaque : te.has-hover ? Cores.borda : transparent;
+                                        animate background { duration: 120ms; }
+                                        te := TouchArea { mouse-cursor: pointer; clicked => { root.efeito = e.codigo; root.mudou(); } }
+                                        Text {
+                                            text: e.nome; font-size: 12px; overflow: elide;
+                                            font-weight: e.codigo == efeito ? 600 : 500;
+                                            color: e.codigo == efeito ? Cores.texto : Cores.texto-suave;
+                                            horizontal-alignment: center; vertical-alignment: center;
+                                            width: parent.width - 8px;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if efeitos.length > 0 && efeito-atual.usa-cor: VerticalLayout {
+                                spacing: 8px;
+                                Rotulo { text: "Cor"; }
+                                HorizontalLayout {
+                                    spacing: 10px; alignment: start;
+                                    for c in paleta: Rectangle {
+                                        width: 28px; height: 28px; border-radius: 14px;
+                                        background: c;
+                                        border-width: !colorido && c == cor ? 2px : 0px;
+                                        border-color: Cores.texto;
+                                        drop-shadow-blur: !colorido && c == cor ? 8px : 0px;
+                                        drop-shadow-color: c.with-alpha(0.6);
+                                        TouchArea { mouse-cursor: pointer; clicked => { root.cor = c; root.colorido = false; root.mudou(); } }
+                                    }
+                                    if aceita-colorido: Rectangle {
+                                        width: 28px; height: 28px; border-radius: 14px;
+                                        background: @linear-gradient(135deg, #F87171 0%, #FBBF24 33%, #34D399 66%, #3B82F6 100%);
+                                        border-width: colorido ? 2px : 0px; border-color: Cores.texto;
+                                        TouchArea { mouse-cursor: pointer; clicked => { root.colorido = true; root.mudou(); } }
+                                    }
+                                }
+                            }
+
+                            if efeitos.length > 0 && efeito != 0: VerticalLayout {
+                                spacing: 8px;
+                                Rotulo { text: "Brilho"; }
+                                Deslizante {
+                                    valor <=> root.brilho;
+                                    texto: round(root.brilho * 100) + "%";
+                                    mudou => { root.mudou(); }
+                                }
+                            }
+
+                            if efeitos.length > 0 && efeito-atual.usa-velocidade: VerticalLayout {
+                                spacing: 8px;
+                                Rotulo { text: "Velocidade do efeito"; }
+                                Deslizante {
+                                    valor <=> root.velocidade;
+                                    texto: round(root.velocidade * 100) + "%";
+                                    mudou => { root.mudou(); }
+                                }
+                            }
+
+                            // Prévia
+                            if efeitos.length > 0: previa := Rectangle {
+                                property <float> t: animation-tick() / 1ms;
+                                property <float> pulso: efeito-atual.usa-velocidade ? (sin((t / (2600 - root.velocidade * 2000)) * 360deg) + 1) / 2 : 1;
+                                property <color> c: colorido ? hsv(mod(t / 20, 360), 0.7, 1) : cor;
+                                height: 96px; border-radius: 12px; background: Cores.fundo;
+                                Rectangle {
+                                    width: 56px; height: 56px; border-radius: 28px;
+                                    background: Cores.fundo;
+                                    drop-shadow-blur: efeito == 0 ? 0px : 24px;
+                                    drop-shadow-color: efeito == 0 ? transparent : previa.c.with-alpha((0.35 + 0.5 * previa.pulso) * (0.3 + 0.7 * root.brilho));
+                                    Icone {
+                                        desenho: atual.tipo == "teclado" ? Icones.teclado : Icones.mouse;
+                                        tamanho: 48px;
+                                        stroke: efeito == 0 ? Cores.texto-suave : previa.c;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Coluna direita
+                        VerticalLayout {
+                            width: 340px;
+                            spacing: 20px;
+                            alignment: start;
+                            if mostrar-lateral: CartaoSecao {
+                                titulo: "Luz lateral";
+                                subtitulo: "A faixa de luz na lateral do teclado.";
+                                VerticalLayout {
+                                    spacing: 14px;
+                                    VerticalLayout {
+                                        spacing: 8px;
+                                        Rotulo { text: "Efeito"; }
+                                        HorizontalLayout {
+                                            spacing: 6px;
+                                            for n in 5: Rectangle {
+                                                height: 30px; border-radius: 7px;
+                                                background: n == lat-efeito ? Cores.destaque : tl.has-hover ? Cores.borda : Cores.superficie-2;
+                                                animate background { duration: 120ms; }
+                                                tl := TouchArea { mouse-cursor: pointer; clicked => { root.lat-efeito = n; root.lat-mexida = true; root.mudou(); } }
+                                                Text {
+                                                    text: n + 1; font-size: 12px;
+                                                    font-weight: n == lat-efeito ? 600 : 500;
+                                                    color: n == lat-efeito ? Cores.texto : Cores.texto-suave;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        spacing: 8px;
+                                        Rotulo { text: "Cor"; }
+                                        HorizontalLayout {
+                                            spacing: 10px; alignment: start;
+                                            for c[i] in [#EF4444, #22C55E, #3B82F6, #FACC15, #EC4899, #22D3EE, #FFFFFF]: Rectangle {
+                                                width: 26px; height: 26px; border-radius: 13px;
+                                                background: c;
+                                                border-width: i == lat-cor ? 2px : 0px;
+                                                border-color: Cores.texto;
+                                                drop-shadow-blur: i == lat-cor ? 8px : 0px;
+                                                drop-shadow-color: c.with-alpha(0.6);
+                                                TouchArea { mouse-cursor: pointer; clicked => { root.lat-cor = i; root.lat-mexida = true; root.mudou(); } }
+                                            }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        spacing: 8px;
+                                        Rotulo { text: "Velocidade"; }
+                                        Deslizante {
+                                            valor <=> root.lat-velocidade;
+                                            texto: round(root.lat-velocidade * 100) + "%";
+                                            mudou => { root.lat-mexida = true; root.mudou(); }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        spacing: 8px;
+                                        Rotulo { text: "Brilho"; }
+                                        Deslizante {
+                                            valor <=> root.lat-brilho;
+                                            texto: round(root.lat-brilho * 100) + "%";
+                                            mudou => { root.lat-mexida = true; root.mudou(); }
+                                        }
+                                    }
+                                }
+                            }
+                            if mostrar-sono: CartaoSecao {
+                                titulo: "Energia";
+                                subtitulo: "O mouse apaga a luz e dorme depois desse tempo parado.";
+                                VerticalLayout {
+                                    spacing: 8px;
+                                    Rotulo { text: "Dormir após " + sono + (sono == 1 ? " minuto" : " minutos"); }
+                                    Deslizante {
+                                        valor <=> root.sono-valor;
+                                        texto: root.sono + " min";
+                                        mudou => { root.mudou(); }
+                                    }
+                                }
+                            }
+                            CartaoSecao {
+                                titulo: "Situação";
+                                VerticalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        text: aviso == "" ? "As mudanças são enviadas na hora em que você escolhe." : aviso;
+                                        color: aviso == "Aplicado" ? Cores.ok : aviso == "" || aviso == "Enviando..." ? Cores.texto-suave : Cores.baixa;
+                                        font-size: 13px; wrap: word-wrap;
+                                    }
+                                    if nota != "": Text { text: nota; color: Cores.texto-suave; font-size: 12px; wrap: word-wrap; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

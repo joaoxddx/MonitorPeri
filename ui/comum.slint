@@ -1,0 +1,75 @@
+// Peças comuns: cores, ícones e barra de bateria (mesmos valores do Figma).
+
+export struct Aparelho {
+    id: string,
+    nome: string,
+    conexao: string,   // "Dongle 2.4 GHz" ou "Bluetooth"
+    bluetooth: bool,
+    tipo: string,      // "mouse", "teclado" ou "headset"
+    pct: int,
+    estado: string,    // "", "Carregando", "Carga completa"
+    so-raio: bool,     // carregando: mostra só o raio, sem porcentagem
+    medindo: bool,     // logo depois da carga: ainda sem número confiável
+}
+
+export global Cores {
+    out property <color> fundo: #0E1015;
+    out property <color> superficie: #161920;
+    out property <color> superficie-2: #1E222B;
+    out property <color> borda: #2A2F3B;
+    out property <color> texto: #ECEEF3;
+    out property <color> texto-suave: #8B93A3;
+    out property <color> destaque: #7C5CFF;
+    out property <color> ok: #34D399;
+    out property <color> media: #FBBF24;
+    out property <color> baixa: #F87171;
+}
+
+export global Icones {
+    out property <string> mouse: "M12 3 a6 6 0 0 1 6 6 v6 a6 6 0 0 1 -12 0 v-6 a6 6 0 0 1 6 -6 z M12 7 v4";
+    out property <string> teclado: "M4 6 h16 a2 2 0 0 1 2 2 v8 a2 2 0 0 1 -2 2 h-16 a2 2 0 0 1 -2 -2 v-8 a2 2 0 0 1 2 -2 z M6 10 h0.01 M10 10 h0.01 M14 10 h0.01 M18 10 h0.01 M7 14 h10";
+    out property <string> headset: "M3 14 v-2 a9 9 0 0 1 18 0 v2 M4 14 h2 a1 1 0 0 1 1 1 v4 a1 1 0 0 1 -1 1 h-2 a1 1 0 0 1 -1 -1 v-4 a1 1 0 0 1 1 -1 z M18 14 h2 a1 1 0 0 1 1 1 v4 a1 1 0 0 1 -1 1 h-2 a1 1 0 0 1 -1 -1 v-4 a1 1 0 0 1 1 -1 z";
+    out property <string> bluetooth: "M7 7 L17 17 L12 22 V2 L17 7 L7 17";
+    out property <string> dongle: "M9 2 h6 a1 1 0 0 1 1 1 v6 h-8 v-6 a1 1 0 0 1 1 -1 z M6 9 h12 v9 a4 4 0 0 1 -4 4 h-4 a4 4 0 0 1 -4 -4 z";
+    out property <string> grade: "M4 3 h5 a1 1 0 0 1 1 1 v5 a1 1 0 0 1 -1 1 h-5 a1 1 0 0 1 -1 -1 v-5 a1 1 0 0 1 1 -1 z M15 3 h5 a1 1 0 0 1 1 1 v5 a1 1 0 0 1 -1 1 h-5 a1 1 0 0 1 -1 -1 v-5 a1 1 0 0 1 1 -1 z M4 14 h5 a1 1 0 0 1 1 1 v5 a1 1 0 0 1 -1 1 h-5 a1 1 0 0 1 -1 -1 v-5 a1 1 0 0 1 1 -1 z M15 14 h5 a1 1 0 0 1 1 1 v5 a1 1 0 0 1 -1 1 h-5 a1 1 0 0 1 -1 -1 v-5 a1 1 0 0 1 1 -1 z";
+    out property <string> config: "M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6 z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+}
+
+export component Icone inherits Path {
+    in property <string> desenho;
+    in property <length> tamanho: 20px;
+    commands: desenho;
+    viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+    width: tamanho; height: tamanho;
+    fill: transparent;
+    stroke: Cores.texto;
+    stroke-width: 1.8px;
+    stroke-line-cap: round;
+}
+
+export component Barra inherits Rectangle {
+    in property <int> pct;
+    in property <color> cor;
+    height: 6px;
+    border-radius: 3px;
+    background: Cores.superficie-2;
+    clip: true;
+    Rectangle {
+        x: 0; y: 0; height: parent.height;
+        width: parent.width * clamp(pct, 0, 100) / 100;
+        border-radius: 3px;
+        background: cor;
+        animate width { duration: 400ms; easing: ease-out; }
+    }
+}
+
+
+export component Raio inherits Path {
+    in property <length> tamanho: 16px;
+    commands: "M13 2 L3 14 h9 l-1 8 L21 10 h-9 l1 -8 z";
+    viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+    width: tamanho; height: tamanho;
+    fill: Cores.ok;
+    stroke: Cores.ok;
+    stroke-width: 1px;
+}

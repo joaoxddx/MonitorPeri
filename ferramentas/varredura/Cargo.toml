@@ -1,0 +1,12 @@
+[package]
+name = "monitorperi-scan"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+hidapi = { version = "2", default-features = false, features = ["windows-native"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true

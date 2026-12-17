@@ -1,0 +1,145 @@
+// Painel da bandeja - segue o protótipo "1 · Bandeja do Windows" do Figma.
+import { Aparelho, Cores, Icones, Icone, Barra, Raio } from "comum.slint";
+
+component Linha inherits Rectangle {
+    in property <Aparelho> ap;
+    callback clicado();
+    property <color> cor: ap.pct >= 50 ? Cores.ok : ap.pct >= 25 ? Cores.media : Cores.baixa;
+    height: 60px;
+    border-radius: 10px;
+    background: toque.has-hover ? Cores.superficie-2 : transparent;
+    animate background { duration: 120ms; }
+    toque := TouchArea { mouse-cursor: pointer; clicked => { root.clicado(); } }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px;
+        spacing: 12px;
+        alignment: stretch;
+        Rectangle {
+            width: 40px; height: 40px; y: (parent.height - 40px) / 2;
+            border-radius: 10px;
+            background: toque.has-hover ? Cores.borda : Cores.superficie-2;
+            Icone {
+                desenho: ap.tipo == "teclado" ? Icones.teclado : ap.tipo == "headset" ? Icones.headset : Icones.mouse;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: ap.nome; color: Cores.texto; font-size: 14px; font-weight: 600; overflow: elide; }
+            HorizontalLayout {
+                spacing: 4px;
+                alignment: start;
+                Icone { desenho: ap.bluetooth ? Icones.bluetooth : Icones.dongle; tamanho: 12px; stroke: Cores.texto-suave; y: 2px; }
+                Text {
+                    text: ap.estado == "" || ap.so-raio || ap.medindo ? ap.conexao : ap.conexao + " · " + ap.estado;
+                    color: ap.estado == "" || ap.so-raio ? Cores.texto-suave : Cores.ok;
+                    font-size: 12px;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            width: 72px;
+            if ap.so-raio: HorizontalLayout {
+                alignment: end; spacing: 4px;
+                Raio { tamanho: 16px; }
+                Text { text: "Carregando"; color: Cores.ok; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            }
+            if ap.medindo: Text {
+                text: "Medindo...";
+                horizontal-alignment: right;
+                color: Cores.texto-suave; font-size: 12px; font-weight: 600;
+            }
+            if !ap.so-raio && !ap.medindo: Text {
+                text: ap.pct + "%";
+                horizontal-alignment: right;
+                color: ap.pct < 25 ? Cores.baixa : Cores.texto;
+                font-size: 14px; font-weight: 600;
+            }
+            if !ap.so-raio && !ap.medindo: Barra { pct: ap.pct; cor: cor; }
+        }
+    }
+}
+
+export component Painel inherits Window {
+    in property <[Aparelho]> aparelhos;
+    in property <string> atualizado: "atualizado agora";
+    callback abrir-painel();
+    callback configuracoes();
+    callback abrir-aparelho(string);
+
+    title: "MonitorPeri";
+    no-frame: true;
+    always-on-top: true;
+    background: Cores.superficie;
+    width: 360px;
+    default-font-family: "Segoe UI Variable Text";
+
+    Rectangle {
+        border-width: 1px;
+        border-color: Cores.borda;
+        border-radius: 8px;
+    }
+
+    VerticalLayout {
+        padding-left: 12px; padding-right: 12px; padding-top: 16px; padding-bottom: 12px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            padding-left: 8px; padding-right: 8px; padding-bottom: 8px;
+            VerticalLayout {
+                spacing: 2px;
+                horizontal-stretch: 1;
+                Text { text: "Periféricos"; color: Cores.texto; font-size: 15px; font-weight: 600; }
+                Text {
+                    text: aparelhos.length == 0 ? "Procurando aparelhos..." :
+                          (aparelhos.length == 1 ? "1 conectado" : aparelhos.length + " conectados") + " · " + atualizado;
+                    color: Cores.texto-suave; font-size: 12px;
+                }
+            }
+            engrenagem := TouchArea {
+                width: 28px; height: 28px;
+                mouse-cursor: pointer;
+                clicked => { root.configuracoes(); }
+                Rectangle {
+                    border-radius: 6px;
+                    background: engrenagem.has-hover ? Cores.superficie-2 : transparent;
+                    Icone { desenho: Icones.config; tamanho: 18px; }
+                }
+            }
+        }
+
+        for ap in aparelhos: Linha { ap: ap; clicado => { root.abrir-aparelho(ap.id); } }
+
+        if aparelhos.length == 0: Text {
+            text: "Ligue um periférico ou conecte o dongle.\nEle aparece aqui em poucos segundos.";
+            color: Cores.texto-suave; font-size: 12px;
+            horizontal-alignment: center;
+            height: 60px; vertical-alignment: center;
+        }
+
+        Rectangle { height: 1px; background: Cores.borda; }
+
+        HorizontalLayout {
+            padding-left: 4px; padding-right: 4px; padding-top: 8px;
+            botao := TouchArea {
+                height: 38px;
+                mouse-cursor: pointer;
+                clicked => { root.abrir-painel(); }
+                Rectangle {
+                    border-radius: 8px;
+                    background: botao.pressed ? Cores.destaque.darker(0.2) : botao.has-hover ? Cores.destaque.brighter(0.1) : Cores.destaque;
+                    animate background { duration: 120ms; }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Icone { desenho: Icones.grade; tamanho: 16px; y: (parent.height - 16px) / 2; }
+                        Text { text: "Abrir painel completo"; color: Cores.texto; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}

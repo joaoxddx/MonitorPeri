@@ -1,0 +1,5 @@
+/target
+/ferramentas/varredura/target
+*.exe
+registro.txt
+relatorio-*.txt
